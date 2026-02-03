@@ -1,0 +1,218 @@
+# Trust Report: {{ protocol.name }}
+
+**Generated:** {{ generated_at }}
+**Chain:** {{ result.chain.value | capitalize }}
+**Overall Score:** {{ score.overall_score }}/100
+**Trust Level:** {{ score.trust_level.value | trust_level_emoji }} {{ score.trust_level.value | upper }}
+
+{% if score.reputation_bonus > 0 or score.governance_modifier != 0 or score.exploit_penalty > 0 %}
+*Score includes: {% if score.exploit_penalty > 0 %}-{{ score.exploit_penalty }} exploit penalty{% endif %}{% if score.exploit_penalty > 0 and (score.reputation_bonus > 0 or score.governance_modifier != 0) %}, {% endif %}{% if score.reputation_bonus > 0 %}+{{ score.reputation_bonus }} reputation bonus{% endif %}{% if score.reputation_bonus > 0 and score.governance_modifier != 0 %}, {% endif %}{% if score.governance_modifier > 0 %}+{{ score.governance_modifier }} governance bonus{% elif score.governance_modifier < 0 %}{{ score.governance_modifier }} governance penalty{% endif %}*
+{% endif %}
+
+---
+
+## Executive Summary
+
+{{ score.recommendation }}
+
+{% if score.key_findings %}
+### Key Findings
+
+{% for finding in score.key_findings %}
+- {{ finding }}
+{% endfor %}
+{% endif %}
+
+{% if score.category_context and score.category_context.assessments %}
+### Category Context ({{ score.category_context.category }})
+
+{{ score.category_context.description }}
+
+{% for assessment in score.category_context.assessments %}
+- {{ assessment }}
+{% endfor %}
+{% endif %}
+
+---
+
+## Protocol Overview
+
+| Metric | Value |
+|--------|-------|
+| Name | {{ protocol.name }} |
+| Category | {{ protocol.category }} |
+| Claimed TVL | {{ protocol.tvl | format_number }} |
+{% if protocol.website %}| Website | {{ protocol.website }} |{% endif %}
+{% if protocol.twitter %}| Twitter | @{{ protocol.twitter }} |{% endif %}
+
+{% if score.governance_info %}
+### Governance
+
+| Aspect | Status |
+|--------|--------|
+| Type | {{ score.governance_info.type | capitalize }} |
+{% if score.governance_info.timelock_hours %}| Timelock | {{ score.governance_info.timelock_hours }}h delay |{% endif %}
+{% if score.governance_info.is_multisig %}| Multisig | Yes |{% endif %}
+| Score Impact | {% if score.governance_modifier > 0 %}+{% endif %}{{ score.governance_modifier }} points |
+{% endif %}
+
+{% if score.exploit_info %}
+### Exploit History
+
+| Metric | Value |
+|--------|-------|
+| Total Exploits | {{ score.exploit_info.total_exploits }} |
+| Total Lost | ${{ score.exploit_info.total_lost_usd | format_number }} |
+| Recovered | {{ (score.exploit_info.recovery_rate * 100) | int }}% |
+| Most Recent | {{ score.exploit_info.most_recent.strftime('%Y-%m-%d') }} |
+| Worst Severity | {{ score.exploit_info.worst_severity | upper }} |
+| **Score Penalty** | **-{{ score.exploit_penalty }} points** |
+
+{% for exploit in score.exploit_info.exploits %}
+- **{{ exploit.name }}** ({{ exploit.date }}): ${{ exploit.amount_lost | format_number }} lost{% if exploit.recovered %}, fully recovered{% endif %} - {{ exploit.attack_type }}
+{% endfor %}
+{% endif %}
+
+---
+
+## Module Analysis
+
+{% for name, module in modules.items() %}
+### {{ name | upper }} Analysis
+
+**Score:** {{ module.score }}/100
+
+{% if module.error %}
+⚠️ **Error:** {{ module.error }}
+{% else %}
+
+{% if module.findings %}
+#### Findings
+
+{% for finding in module.findings %}
+- {{ finding.severity.value | severity_emoji }} **{{ finding.title }}** ({{ finding.severity.value | upper }})
+  {{ finding.description }}
+{% if finding.recommendations %}
+  *Recommendations:*
+{% for rec in finding.recommendations %}
+    - {{ rec }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% else %}
+No significant findings.
+{% endif %}
+
+{% if module.metrics %}
+#### Metrics
+
+{% if name == 'tvl' %}
+| Metric | Value |
+|--------|-------|
+{% if module.metrics.claimed_tvl %}| Claimed TVL | {{ module.metrics.claimed_tvl | format_number }} |{% endif %}
+{% if module.metrics.estimated_real_tvl %}| Estimated Real TVL | {{ module.metrics.estimated_real_tvl | format_number }} |{% endif %}
+{% if module.metrics.tvl_authenticity_ratio %}| TVL Authenticity | {{ module.metrics.tvl_authenticity_ratio | format_percentage }} |{% endif %}
+{% if module.metrics.concentration %}
+| Gini Coefficient | {{ module.metrics.concentration.gini }} |
+| Top 10 Holders | {{ module.metrics.concentration.top_10_pct | format_percentage }} |
+| Total Holders | {{ module.metrics.concentration.total_holders | int }} |
+{% endif %}
+{% if module.metrics.circular %}
+| Circular TVL | {{ module.metrics.circular.ratio | format_percentage }} |
+| Cycles Detected | {{ module.metrics.circular.cycles_detected }} |
+{% endif %}
+
+{% elif name == 'users' %}
+| Metric | Value |
+|--------|-------|
+{% if module.metrics.claimed_users %}| Claimed Users | {{ module.metrics.claimed_users | int }} |{% endif %}
+{% if module.metrics.sybil %}
+| Estimated Real Users | {{ module.metrics.sybil.unique_users | int }} |
+| Sybil Rate | {{ module.metrics.sybil.sybil_rate | format_percentage }} |
+| Sybil Clusters | {{ module.metrics.sybil.clusters_detected }} |
+| Largest Cluster | {{ module.metrics.sybil.largest_cluster }} addresses |
+{% endif %}
+{% if module.metrics.engagement and module.metrics.engagement.data_available %}
+| One-Time Users | {{ module.metrics.engagement.one_time_ratio | format_percentage }} |
+| Power Users (10+ tx) | {{ module.metrics.engagement.power_user_ratio | format_percentage }} |
+{% endif %}
+
+{% elif name == 'redflags' %}
+| Metric | Value |
+|--------|-------|
+{% if module.metrics.contracts %}
+| Contracts Analyzed | {{ module.metrics.contracts.analyzed }} |
+| Verified | {{ module.metrics.contracts.verified }} |
+| Unverified | {{ module.metrics.contracts.unverified }} |
+| Proxy Contracts | {{ module.metrics.contracts.proxies }} |
+| EOA Admins | {{ module.metrics.contracts.eoa_admins }} |
+{% endif %}
+{% if module.metrics.team_wallets %}
+| Team Balance | {{ module.metrics.team_wallets.total_balance_eth | format_eth }} |
+| 7d Outflow | {{ module.metrics.team_wallets.outflow_7d | format_eth }} |
+{% endif %}
+
+{% endif %}
+{% endif %}
+
+{% endif %}
+
+---
+
+{% endfor %}
+
+## Score Breakdown
+
+| Module | Score | Weight |
+|--------|-------|--------|
+{% for name, module_score in score.module_scores.items() %}
+| {{ name | capitalize }} | {{ module_score }}/100 | {{ score.module_weights[name] }}x |
+{% endfor %}
+| **Base Score** | **{{ score.overall_score - score.reputation_bonus - score.governance_modifier + score.exploit_penalty }}/100** | |
+{% if score.exploit_penalty > 0 %}| Exploit Penalty | -{{ score.exploit_penalty }} | (hack history) |{% endif %}
+{% if score.reputation_bonus > 0 %}| Reputation Bonus | +{{ score.reputation_bonus }} | (trusted protocol) |{% endif %}
+{% if score.governance_modifier > 0 %}| Governance Bonus | +{{ score.governance_modifier }} | (DAO/timelock) |{% elif score.governance_modifier < 0 %}| Governance Penalty | {{ score.governance_modifier }} | (EOA admin) |{% endif %}
+| **Final Score** | **{{ score.overall_score }}/100** | |
+
+**Confidence:** {{ (score.confidence * 100) | int }}%
+
+---
+
+## Evidence Appendix
+
+{% if protocol.contracts %}
+### Contract Addresses
+
+{% for chain, addrs in protocol.contracts.items() %}
+**{{ chain | capitalize }}:**
+{% for addr in addrs %}
+- `{{ addr }}`
+{% endfor %}
+{% endfor %}
+{% endif %}
+
+{% if modules.tvl and modules.tvl.metrics.top_holders %}
+### Top Holders
+
+| Rank | Address | Percentage |
+|------|---------|------------|
+{% for holder in modules.tvl.metrics.top_holders[:10] %}
+| {{ loop.index }} | `{{ holder.address[:10] }}...{{ holder.address[-6:] }}` | {{ holder.percentage | format_percentage }} |
+{% endfor %}
+{% endif %}
+
+{% if modules.redflags and modules.redflags.metrics.team_wallets %}
+### Team Wallets
+
+{% if modules.redflags.metrics.team_wallets.deployer %}
+- **Deployer:** `{{ modules.redflags.metrics.team_wallets.deployer }}`
+{% endif %}
+{% for admin in modules.redflags.metrics.team_wallets.admins %}
+- **Admin:** `{{ admin }}`
+{% endfor %}
+{% endif %}
+
+---
+
+*Report generated by [Onchain Lie Detector](https://github.com/panga-capital/onchain-lie-detector)*
+*Analysis completed in {{ result.execution_time_ms }}ms*

@@ -1,0 +1,24 @@
+# Onchain Lie Detector V3 Demo - Protocol List
+# ==============================================
+# This file contains protocols for demonstrating the
+# exploit history detection feature in V3.
+
+# ===== CLEAN PROTOCOLS (Expected: 85-98) =====
+# Blue-chip protocols with no exploit history
+
+aave
+uniswap
+compound
+
+# ===== HACKED PROTOCOLS - RECOVERED (Expected: 50-70) =====
+# Protocols that were hacked but recovered funds
+
+euler
+wormhole
+
+# ===== HACKED PROTOCOLS - NOT RECOVERED (Expected: 30-55) =====
+# Protocols that were hacked and funds not recovered
+
+harvest-finance
+ronin
+badger-dao
